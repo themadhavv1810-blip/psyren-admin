@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSYREN Admin</title>
+<style>
+  :root {
+    --forest:#1F4A35; --forest2:#2E6B4C; --gold:#C9A24A; --gold2:#EFE2B8; --sand:#F4EEDF; --paper:#FFFFFF;
+    --ink:#1D2A23; --mut:#6B7A70; --line:#E8E0CC; --green:#1F9D62; --red:#D64545; --blue:#2F6BB3; --orange:#E08A2E;
+    --shadow:0 1px 2px rgba(31,74,53,.06), 0 6px 18px rgba(31,74,53,.07);
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--sand); color:var(--ink); }
+  h3 { font-size:16px; margin:26px 0 8px; color:var(--forest); }
+  small { color:var(--mut); }
+  label { font-size:13px; font-weight:600; color:var(--forest); }
+
+  /* ---------- login ---------- */
+  #login { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+    background:radial-gradient(1200px 600px at 10% -10%, #2E6B4C 0%, transparent 60%), linear-gradient(160deg,#173828,#1F4A35 55%,#2E6B4C); }
+  .login-box { width:100%; max-width:380px; background:var(--paper); padding:30px 26px; border-radius:22px; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+  .login-box .logo { width:52px; height:52px; border-radius:16px; background:var(--forest); color:var(--gold); display:grid; place-items:center; font-weight:800; font-size:24px; margin-bottom:14px; }
+  .login-box h2 { margin:0 0 4px; color:var(--forest); font-size:24px; }
+  .login-box p.sub { margin:0 0 18px; color:var(--mut); font-size:14px; }
+  .primary { width:100%; background:var(--forest); color:#fff; border:0; padding:13px; border-radius:12px; font-size:16px; font-weight:700; cursor:pointer; }
+  .primary:hover { background:var(--forest2); }
+  .err { color:var(--red); font-size:14px; min-height:18px; }
+
+  /* ---------- shell ---------- */
+  .hidden { display:none !important; }
+  .shell { display:grid; grid-template-columns:262px 1fr; min-height:100vh; }
+  aside { background:linear-gradient(180deg,#173828,#1F4A35); color:#E9F1EC; position:sticky; top:0; height:100vh; overflow-y:auto; padding:18px 14px 30px; }
+  .brand { display:flex; align-items:center; gap:10px; padding:4px 8px 18px; }
+  .brand .logo { width:38px; height:38px; border-radius:12px; background:var(--gold); color:var(--forest); display:grid; place-items:center; font-weight:900; font-size:19px; }
+  .brand b { letter-spacing:3px; font-size:17px; }
+  .brand small { display:block; color:#9DBBAA; letter-spacing:.5px; font-size:11px; }
+  .grp { font-size:11px; letter-spacing:1.4px; text-transform:uppercase; color:var(--gold); margin:18px 10px 6px; font-weight:700; }
+  #tabs button { display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:0; background:transparent; color:#D5E4DB; padding:10px 12px; border-radius:12px; cursor:pointer; font-size:14.5px; font-weight:500; }
+  #tabs button:hover { background:rgba(255,255,255,.08); }
+  #tabs button.active { background:var(--gold); color:var(--forest); font-weight:700; }
+  #tabs button .ic { width:22px; text-align:center; }
+  .mainwrap { min-width:0; }
+  .topbar { position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:12px; padding:14px 24px; background:rgba(244,238,223,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .topbar h1 { margin:0; font-size:21px; flex:1; color:var(--forest); }
+  .topbar #who { color:var(--mut); font-size:13px; }
+  .topbar button { border:1px solid var(--line); background:var(--paper); color:var(--forest); padding:8px 14px; border-radius:10px; font-weight:600; cursor:pointer; }
+  #menuBtn { display:none; font-size:18px; padding:6px 12px; }
+  main { padding:22px 24px 60px; max-width:1240px; }
+  #scrim { display:none; }
+
+  /* ---------- content pieces ---------- */
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:22px; }
+  .card { background:var(--paper); border-radius:18px; padding:16px 18px; box-shadow:var(--shadow); border:1px solid var(--line); }
+  .card .n { font-size:28px; font-weight:800; color:var(--forest); line-height:1.1; }
+  .stat { display:flex; gap:12px; align-items:center; }
+  .stat .ico { width:44px; height:44px; border-radius:14px; display:grid; place-items:center; font-size:21px; background:var(--gold2); }
+  .stat .lbl { color:var(--mut); font-size:13px; }
+  .panel { background:var(--paper); border-radius:18px; padding:18px; box-shadow:var(--shadow); border:1px solid var(--line); margin-bottom:18px; }
+  .panel h3 { margin-top:0; }
+  .two { display:grid; grid-template-columns:1.4fr 1fr; gap:18px; }
+  .row-a { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .row-a:last-child { border:0; }
+  .row-a .cnt { min-width:34px; text-align:center; font-weight:800; border-radius:10px; padding:4px 8px; background:#fdeaea; color:var(--red); }
+  .row-a .cnt.zero { background:#e3f6ec; color:var(--green); }
+  .qa { display:flex; flex-wrap:wrap; gap:10px; }
+  .qa button { flex:1 1 140px; }
+  table { width:100%; border-collapse:collapse; background:var(--paper); border-radius:16px; overflow:hidden; box-shadow:var(--shadow); }
+  th, td { text-align:left; padding:11px 13px; border-bottom:1px solid var(--line); font-size:14px; vertical-align:top; }
+  th { background:#FAF5E6; color:var(--forest); font-size:12px; letter-spacing:.6px; text-transform:uppercase; }
+  tbody tr:hover { background:#FFFCF3; }
+  .wrap { overflow-x:auto; border-radius:16px; }
+  .btn { border:0; border-radius:10px; padding:7px 12px; cursor:pointer; font-weight:600; margin:2px; color:#fff; font-size:13px; }
+  .btn:hover { filter:brightness(1.07); }
+  .b-green { background:var(--green); } .b-red { background:var(--red); } .b-blue { background:var(--blue); } .b-grey { background:#7a8599; }
+  .b-gold { background:var(--gold); color:var(--forest); } .b-forest { background:var(--forest); }
+  .tag { padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; background:#EEF2EC; color:var(--forest); display:inline-block; }
+  .tag.ok { background:#e3f6ec; color:var(--green); } .tag.bad { background:#fdeaea; color:var(--red); } .tag.warn { background:#fff1dc; color:var(--orange); } .tag.gold { background:var(--gold2); color:#7A5F17; }
+  input, select, textarea { width:100%; padding:11px 12px; margin:6px 0 12px; border:1px solid #DCD3BC; border-radius:12px; font-size:15px; font-family:inherit; background:#fff; color:var(--ink); }
+  input:focus, select:focus, textarea:focus { outline:2px solid var(--gold); border-color:var(--gold); }
+  input[type=checkbox] { width:auto; margin:0 8px 0 0; }
+  textarea { min-height:90px; resize:vertical; }
+  .tools { display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap; align-items:center; }
+  .tools input, .tools select { margin:0; width:auto; flex:1 1 180px; }
+  .tools label input { margin:0 0 0 6px; }
+  .pagehead { display:flex; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+  .pagehead p { margin:0; color:var(--mut); flex:1 1 240px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px; }
+  .ad { background:var(--paper); border-radius:18px; overflow:hidden; box-shadow:var(--shadow); border:1px solid var(--line); display:flex; flex-direction:column; }
+  .ad .pic { height:140px; background:linear-gradient(135deg,var(--forest),var(--forest2)); color:var(--gold2); display:grid; place-items:center; font-weight:800; padding:14px; text-align:center; background-size:cover; background-position:center; }
+  .ad .in { padding:14px; display:flex; flex-direction:column; gap:8px; flex:1; }
+  .ad .in b { font-size:16px; }
+  .ad .acts { margin-top:auto; display:flex; flex-wrap:wrap; }
+  .fgrid { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; }
+  .fgrid .full { grid-column:1/-1; }
+  .bars { display:flex; align-items:flex-end; gap:10px; height:140px; padding-top:10px; }
+  .bars div { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; height:100%; }
+  .bars span { width:100%; max-width:38px; background:linear-gradient(180deg,var(--gold),var(--forest2)); border-radius:8px 8px 4px 4px; min-height:4px; }
+  .bars em { font-style:normal; font-size:12px; color:var(--mut); }
+  .bars b { font-size:12px; }
+  .preview { border:1px dashed #cfc5a8; border-radius:16px; padding:14px; background:#FFFCF3; margin-top:6px; }
+  .preview .pv { background:#fff; border-radius:14px; padding:12px; box-shadow:var(--shadow); display:flex; gap:10px; align-items:flex-start; }
+  .preview .pv .bell { background:var(--forest); color:var(--gold); border-radius:10px; width:34px; height:34px; display:grid; place-items:center; flex:none; }
+
+  /* modal + toast */
+  #modal { position:fixed; inset:0; background:rgba(15,30,22,.55); z-index:50; display:flex; align-items:flex-start; justify-content:center; padding:24px 14px; overflow-y:auto; }
+  #modal .box { background:var(--paper); width:100%; max-width:620px; border-radius:22px; padding:22px; box-shadow:0 30px 80px rgba(0,0,0,.35); }
+  #modal .box h3 { margin:0 0 12px; font-size:19px; }
+  #toast { position:fixed; left:50%; bottom:26px; transform:translateX(-50%) translateY(30px); background:var(--forest); color:#fff; padding:12px 20px; border-radius:14px; box-shadow:var(--shadow); opacity:0; transition:.25s; z-index:80; pointer-events:none; max-width:90vw; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns:1fr; }
+    aside { position:fixed; left:0; top:0; bottom:0; width:270px; z-index:40; transform:translateX(-102%); transition:.25s; }
+    aside.open { transform:none; box-shadow:0 0 60px rgba(0,0,0,.4); }
+    #scrim.open { display:block; position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:30; }
+    #menuBtn { display:block; }
+    .topbar { padding:12px 14px; }
+    .topbar #who { display:none; }
+    main { padding:16px 14px 60px; }
+    .two, .fgrid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-box">
+    <div class="logo">P</div>
+    <h2>PSYREN Admin</h2>
+    <p class="sub">Sirf admin account se login karein.</p>
+    <label>Email</label>
+    <input id="email" type="email" autocomplete="username">
+    <label>Password</label>
+    <input id="pass" type="password" autocomplete="current-password">
+    <button class="primary" id="loginBtn">Log in</button>
+    <p class="err" id="loginErr"></p>
+  </div>
+</div>
+
+<div id="app" class="shell hidden">
+  <aside id="side">
+    <div class="brand"><div class="logo">P</div><div><b>PSYREN</b><small>ADMIN PANEL</small></div></div>
+    <nav id="tabs">
+      <div class="grp">Overview</div>
+      <button data-t="dash" class="active"><span class="ic">📊</span>Dashboard</button>
+      <div class="grp">Growth</div>
+      <button data-t="ads"><span class="ic">📣</span>Ads</button>
+      <button data-t="offers"><span class="ic">🏷️</span>Offers &amp; sales</button>
+      <button data-t="notify"><span class="ic">🔔</span>Send notification</button>
+      <div class="grp">People</div>
+      <button data-t="workers"><span class="ic">🛠️</span>Workers</button>
+      <button data-t="users"><span class="ic">👥</span>Users</button>
+      <button data-t="reports"><span class="ic">🚩</span>Reports</button>
+      <div class="grp">Work</div>
+      <button data-t="bookings"><span class="ic">📅</span>Bookings</button>
+      <button data-t="urgent"><span class="ic">⚡</span>Urgent help</button>
+      <button data-t="reqs"><span class="ic">📝</span>Requirements</button>
+      <button data-t="plans"><span class="ic">🔁</span>Monthly plans</button>
+      <button data-t="contracts"><span class="ic">📄</span>Contracts</button>
+      <div class="grp">Marketplace &amp; Connect</div>
+      <button data-t="products"><span class="ic">🛒</span>Products</button>
+      <button data-t="ideas"><span class="ic">💡</span>Ideas</button>
+      <button data-t="team"><span class="ic">🤝</span>Team posts</button>
+      <button data-t="projects"><span class="ic">🚀</span>Projects</button>
+      <button data-t="swaps"><span class="ic">🔄</span>Skill Exchange</button>
+      <button data-t="connect"><span class="ic">🔑</span>Connect access</button>
+      <div class="grp">Money</div>
+      <button data-t="dues"><span class="ic">💰</span>Commission dues</button>
+      <button data-t="featured"><span class="ic">⭐</span>Featured</button>
+      <button data-t="rates"><span class="ic">📐</span>Rates</button>
+      <button data-t="donate"><span class="ic">❤️</span>Support / Donate</button>
+      <div class="grp">Settings</div>
+      <button data-t="about"><span class="ic">ℹ️</span>About / Founder</button>
+    </nav>
+  </aside>
+  <div id="scrim"></div>
+  <div class="mainwrap">
+    <div class="topbar">
+      <button id="menuBtn" aria-label="Menu">☰</button>
+      <h1 id="pageTitle">Dashboard</h1>
+      <span id="who"></span>
+      <button id="logout">Log out</button>
+    </div>
+    <main id="view"></main>
+  </div>
+</div>
+<div id="modal" class="hidden"></div>
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, serverTimestamp, orderBy, query }
+  from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+// 1) PASTE YOUR FIREBASE WEB CONFIG HERE (Firebase Console > Project settings > Your apps > Web app)
+const firebaseConfig = {
+  apiKey: "AIzaSyDEpBM4bK8ifDhB76v2o_fABB-L2TWX3-k",
+  authDomain: "psyren-app.firebaseapp.com",
+  projectId: "psyren-app",
+  storageBucket: "psyren-app.firebasestorage.app",
+  messagingSenderId: "302246809630",
+  appId: "1:302246809630:web:a016abf2e2bad56e275e0f"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+let tab = "dash";
+let cache = {};
+
+$("loginBtn").onclick = async () => {
+  $("loginErr").textContent = "";
+  try {
+    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("pass").value);
+  } catch (e) { $("loginErr").textContent = e.message; }
+};
+$("logout").onclick = () => signOut(auth);
+
+// Only users that have a document at admins/{uid} are allowed in.
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { $("login").classList.remove("hidden"); $("app").classList.add("hidden"); return; }
+  const a = await getDoc(doc(db, "admins", user.uid));
+  if (!a.exists()) {
+    $("loginErr").textContent = "This account is not an admin.";
+    await signOut(auth);
+    return;
+  }
+  $("who").textContent = user.email;
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  render();
+});
+
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  tab = b.dataset.t;
+  $("pageTitle").textContent = b.textContent.replace(/^\S+\s*/, "").trim() || b.textContent;
+  $("side").classList.remove("open"); $("scrim").classList.remove("open");
+  window.scrollTo(0, 0);
+  render();
+});
+$("menuBtn").onclick = () => { $("side").classList.toggle("open"); $("scrim").classList.toggle("open"); };
+$("scrim").onclick = () => { $("side").classList.remove("open"); $("scrim").classList.remove("open"); };
+
+async function load(name, order) {
+  const ref = order ? query(collection(db, name), orderBy(order, "desc")) : collection(db, name);
+  const snap = await getDocs(ref);
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+async function render() {
+  const v = $("view");
+  v.innerHTML = "<div class=\"panel\">Loading...</div>";
+  try {
+    if (tab === "dash") return renderDash(v);
+    if (tab === "ads") return renderAds(v);
+    if (tab === "offers") return renderOffers(v);
+    if (tab === "notify") return renderNotify(v);
+    if (tab === "urgent") return renderUrgent(v);
+    if (tab === "products") return renderSimple(v, "products", ["Product", "Seller", "Price", "Category", "Status"],
+      p => [esc(p.title), esc(p.ownerName), "&#8377;" + esc(p.price), esc(p.category), p.sold ? "Sold" : "Listed"]);
+    if (tab === "workers") return renderWorkers(v);
+    if (tab === "users") return renderUsers(v);
+    if (tab === "bookings") return renderBookings(v);
+    if (tab === "reports") return renderReports(v);
+    if (tab === "ideas") return renderPosts(v, "ideas");
+    if (tab === "team") return renderPosts(v, "team_posts");
+    if (tab === "projects") return renderSimple(v, "projects", ["Title", "Owner", "Type", "Members", "Needs"],
+      p => [esc(p.title), esc(p.ownerName), esc(p.businessType), (p.members || []).length + (p.isPrivate ? " (private)" : ""), esc((p.needSkills || []).join(", "))]);
+    if (tab === "swaps") return renderSimple(v, "skill_exchange", ["Owner", "Teaches", "Wants to learn", "Details", "PIN"],
+      x => [esc(x.ownerName), esc(x.offer), esc(x.want), esc(x.details), esc(x.pin)]);
+    if (tab === "plans") return renderSimple(v, "subscriptions", ["Customer", "Service", "Visits / month", "Worker", "Status"],
+      x => [esc(x.customerName), esc(x.service), esc(x.visitsPerMonth), esc(x.workerName || "-"), "<span class=\"tag\">" + esc(x.status) + "</span>"]);
+    if (tab === "contracts") return renderContracts(v);
+    if (tab === "donate") return renderDonate(v);
+    if (tab === "connect") return renderConnect(v);
+    if (tab === "dues") return renderDues(v);
+    if (tab === "featured") return renderFeatured(v);
+    if (tab === "rates") return renderRates(v);
+    if (tab === "about") return renderAbout(v);
+    if (tab === "reqs") return renderSimple(v, "requirements", ["Title", "Customer", "Service", "Budget", "Status"],
+      r => [esc(r.title), esc(r.customerName), esc(r.service), "&#8377;" + esc(r.budget), esc(r.status)]);
+  } catch (e) { v.innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+
+async function renderWorkers(v) {
+  const rows = await load("workers");
+  // worker phones are private now: take them from the users collection
+  try {
+    const um = {};
+    (await load("users")).forEach(u => { um[u.id] = u.phone || ""; });
+    rows.forEach(w => { if (!w.phone) w.phone = um[w.id] || ""; });
+  } catch (e) {}
+  cache.workers = rows;
+  v.innerHTML = `
+    <div class="tools">
+      <input id="q" placeholder="Search name / PIN / service">
+      <select id="svc"><option value="">All services</option>
+        ${["electrician","plumber","carpenter","painter","mason","cook","cleaner","tailor","driver","tutor"].map(s => `<option>${s}</option>`).join("")}
+      </select>
+    </div>
+    <div class="wrap"><table><thead><tr>
+      <th>Name</th><th>Service</th><th>PIN</th><th>Exp</th><th>Rating</th><th>Jobs</th><th>Status</th><th>Actions</th>
+    </tr></thead><tbody id="wb"></tbody></table></div>`;
+  const draw = () => {
+    const q = $("q").value.toLowerCase(), s = $("svc").value;
+    $("wb").innerHTML = rows
+      .filter(w => (!s || w.service === s) &&
+        (`${w.name} ${w.pin} ${w.service} ${w.phone}`.toLowerCase().includes(q)))
+      .map(w => `<tr>
+        <td>${esc(w.name)}<br><small>${esc(w.phone)}</small></td>
+        <td>${esc(w.service)}</td><td>${esc(w.pin)}</td><td>${esc(w.experience)}</td>
+        <td>${Number(w.rating || 0).toFixed(1)} (${w.ratingCount || 0})</td>
+        <td>${w.completedJobs || 0}</td>
+        <td>${w.verified ? '<span class="tag ok">Verified</span>' : '<span class="tag">Unverified</span>'}
+            ${w.blocked ? '<span class="tag bad">Blocked</span>' : ''}</td>
+        <td>
+          <button class="btn ${w.verified ? "b-grey" : "b-green"}" data-act="verify" data-id="${w.id}">${w.verified ? "Remove NEEV" : "Give NEEV"}</button>
+          <button class="btn ${w.blocked ? "b-blue" : "b-red"}" data-act="block" data-id="${w.id}">${w.blocked ? "Unblock" : "Block"}</button>
+        </td></tr>`).join("");
+  };
+  draw();
+  $("q").oninput = draw; $("svc").onchange = draw;
+  $("wb").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const w = rows.find(x => x.id === b.dataset.id);
+    if (b.dataset.act === "verify") {
+      await updateDoc(doc(db, "workers", w.id), { verified: !w.verified });
+    } else {
+      await updateDoc(doc(db, "workers", w.id), { blocked: !w.blocked });
+      await updateDoc(doc(db, "users", w.id), { blocked: !w.blocked });
+    }
+    render();
+  };
+}
+
+async function renderUsers(v) {
+  const rows = await load("users");
+  v.innerHTML = `<div class="wrap"><table><thead><tr>
+    <th>Name</th><th>Phone</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>${rows.map(u => `<tr>
+      <td>${esc(u.name)}</td><td>${esc(u.phone)}</td><td>${esc(u.role)}</td>
+      <td>${u.blocked ? '<span class="tag bad">Blocked</span>' : '<span class="tag ok">Active</span>'}</td>
+      <td><button class="btn ${u.blocked ? "b-blue" : "b-red"}" data-id="${u.id}" data-role="${u.role}" data-b="${u.blocked ? 1 : 0}">${u.blocked ? "Unblock" : "Block"}</button></td>
+    </tr>`).join("")}</tbody></table></div>`;
+  v.querySelector("tbody").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const next = b.dataset.b !== "1";
+    await updateDoc(doc(db, "users", b.dataset.id), { blocked: next });
+    if (b.dataset.role === "worker") {
+      try { await updateDoc(doc(db, "workers", b.dataset.id), { blocked: next }); } catch (_) {}
+    }
+    render();
+  };
+}
+
+async function renderBookings(v) {
+  const rows = await load("bookings");
+  rows.sort((a, b) => (b.date?.seconds || 0) - (a.date?.seconds || 0));
+  v.innerHTML = `<div class="wrap"><table><thead><tr>
+    <th>Date</th><th>Customer</th><th>Worker</th><th>Service</th><th>Address</th><th>Status</th></tr></thead>
+    <tbody>${rows.map(b => `<tr>
+      <td>${b.date ? new Date(b.date.seconds * 1000).toLocaleDateString("en-IN") : ""}</td>
+      <td>${esc(b.customerName)}<br><small>${esc(b.customerPhone)}</small></td>
+      <td>${esc(b.workerName)}</td><td>${esc(b.service)}</td><td>${esc(b.address)}</td>
+      <td><span class="tag">${esc(b.status)}</span></td></tr>`).join("")}</tbody></table></div>`;
+}
+
+async function renderPosts(v, coll) {
+  const rows = await load(coll);
+  rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  const isIdea = coll === "ideas";
+  v.innerHTML = `<div class="wrap"><table><thead><tr>
+    <th>Date</th><th>Owner</th><th>Title</th><th>${isIdea ? "Price" : "Kind"}</th><th>Details</th><th>Action</th></tr></thead>
+    <tbody>${rows.map(p => `<tr>
+      <td>${p.createdAt ? new Date(p.createdAt.seconds * 1000).toLocaleDateString("en-IN") : ""}</td>
+      <td>${esc(p.ownerName)}<br><small>${esc(p.contactPhone || p.ownerId)}</small></td>
+      <td>${esc(p.title)}<br><small>${esc(p.businessType)}</small></td>
+      <td>${isIdea ? "&#8377;" + esc(p.price) : esc(p.kind)}</td>
+      <td>${esc(isIdea ? p.teaser : p.description)}</td>
+      <td><button class="btn b-red" data-id="${p.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>`;
+  v.querySelector("tbody").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (!confirm("Delete this post?")) return;
+    await deleteDoc(doc(db, coll, b.dataset.id));
+    render();
+  };
+}
+
+// Generic list with a Delete button (admin moderation).
+async function renderSimple(v, coll, heads, cells) {
+  const rows = await load(coll);
+  rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  v.innerHTML = `<div class="wrap"><table><thead><tr>${heads.map(h => `<th>${h}</th>`).join("")}<th>Action</th></tr></thead>
+    <tbody>${rows.map(r => `<tr>${cells(r).map(c => `<td>${c}</td>`).join("")}
+      <td><button class="btn b-red" data-id="${r.id}">Delete</button></td></tr>`).join("")}</tbody></table></div>`;
+  v.querySelector("tbody").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (!confirm("Delete this item?")) return;
+    await deleteDoc(doc(db, coll, b.dataset.id));
+    render();
+  };
+}
+
+// About PSYREN: founder name / title and Instagram handle shown in the app
+// (Profile > About PSYREN). Saved in config/about.
+async function renderAbout(v) {
+  const snap = await getDoc(doc(db, "config", "about"));
+  const c = snap.exists() ? snap.data() : {};
+  v.innerHTML = `
+    <div class="wrap" style="padding:16px;max-width:520px">
+      <h3 style="margin-top:0">About PSYREN (shown in the app)</h3>
+      <label>Founder name</label>
+      <input id="aName" placeholder="Priyanshu Dubey" value="${esc(c.founderName || "Priyanshu Dubey")}">
+      <label>Title</label>
+      <input id="aTitle" placeholder="Founder &amp; CEO" value="${esc(c.founderTitle || "Founder & CEO")}">
+      <label>Instagram handle (without @)</label>
+      <input id="aInsta" placeholder="psyren_india" value="${esc(c.instagram || "psyren_india")}">
+      <button class="btn b-green" id="aSave" style="padding:10px 16px">Save</button>
+      <span id="aOk" style="margin-left:10px"></span>
+    </div>`;
+  $("aSave").onclick = async () => {
+    const name = $("aName").value.trim(), title = $("aTitle").value.trim();
+    if (!name) { alert("Founder name cannot be empty."); return; }
+    await setDoc(doc(db, "config", "about"), {
+      founderName: name,
+      founderTitle: title || "Founder & CEO",
+      instagram: $("aInsta").value.trim().replace(/^@/, "") || "psyren_india"
+    });
+    $("aOk").textContent = "Saved";
+  };
+}
+
+// Support / donate: set the UPI ID shown in the app, and see the "I have paid" notes.
+async function renderDonate(v) {
+  const cfgSnap = await getDoc(doc(db, "config", "donate"));
+  const c = cfgSnap.exists() ? cfgSnap.data() : {};
+  const rows = await load("donations");
+  rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  const total = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+  v.innerHTML = `
+    <div class="wrap" style="padding:16px">
+      <h3 style="margin-top:0">Support settings (shown in the app)</h3>
+      <label>Your UPI ID</label>
+      <input id="dUpi" placeholder="name@bank" value="${esc(c.upiId || "")}">
+      <label>Name shown to payer</label>
+      <input id="dName" placeholder="PSYREN" value="${esc(c.payeeName || "")}">
+      <label>Short message (optional)</label>
+      <input id="dMsg" placeholder="Thank you for supporting us" value="${esc(c.message || "")}">
+      <button class="btn b-green" id="dSave" style="padding:10px 16px">Save</button>
+      <span id="dOk" style="margin-left:10px"></span>
+    </div>
+    <h3>"I have paid" notes &mdash; total noted: &#8377;${total}</h3>
+    <p><small>These are notes written by users. Always check your real UPI app for the actual money.</small></p>
+    <div class="wrap"><table><thead><tr>
+      <th>Date</th><th>Name</th><th>Amount</th><th>UTR</th><th>Message</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td>${r.createdAt ? new Date(r.createdAt.seconds * 1000).toLocaleDateString("en-IN") : ""}</td>
+        <td>${esc(r.donorName)}</td><td>&#8377;${esc(r.amount)}</td>
+        <td>${esc(r.utr)}</td><td>${esc(r.note)}</td></tr>`).join("")}</tbody></table></div>`;
+  $("dSave").onclick = async () => {
+    await setDoc(doc(db, "config", "donate"), {
+      upiId: $("dUpi").value.trim(),
+      payeeName: $("dName").value.trim(),
+      message: $("dMsg").value.trim()
+    });
+    $("dOk").textContent = "Saved";
+  };
+}
+
+// Connect access: approve the "I have paid" notes after checking the UTR in your real UPI app.
+async function renderConnect(v) {
+  const rows = await load("connect_access");
+  const pend = rows.filter(r => r.pending);
+  const rest = rows.filter(r => !r.pending);
+  const fmt = (t) => t ? new Date(t.seconds * 1000).toLocaleDateString("en-IN") : "";
+  v.innerHTML = `
+    <h3>Waiting for approval (${pend.length})</h3>
+    <p><small>Expected amount: &#8377;1 the first time, &#8377;10 after that. Check the UTR in your UPI app first. Approve adds 30 days.</small></p>
+    <div class="wrap"><table><thead><tr>
+      <th>Date</th><th>Name</th><th>Expected</th><th>Paid note</th><th>UTR</th><th>Action</th></tr></thead>
+      <tbody id="cxp">${pend.map(r => `<tr>
+        <td>${fmt(r.pendingAt)}</td><td>${esc(r.userName)}</td>
+        <td>&#8377;${r.introUsed ? 10 : 1}</td><td>&#8377;${esc(r.pendingAmount)}</td><td>${esc(r.pendingUtr)}</td>
+        <td><button class="btn b-green" data-a="ok" data-id="${r.id}">Approve</button>
+            <button class="btn b-red" data-a="no" data-id="${r.id}">Reject</button></td></tr>`).join("")}</tbody></table></div>
+    <h3>Others</h3>
+    <div class="wrap"><table><thead><tr><th>Name</th><th>Active till</th><th>Intro used</th></tr></thead>
+      <tbody>${rest.map(r => `<tr><td>${esc(r.userName)}</td><td>${fmt(r.activeUntil)}</td>
+        <td>${r.introUsed ? "yes" : "no"}</td></tr>`).join("")}</tbody></table></div>`;
+  $("cxp").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const r = rows.find(x => x.id === b.dataset.id); if (!r) return;
+    if (b.dataset.a === "no") {
+      if (!confirm("Reject this payment note?")) return;
+      await updateDoc(doc(db, "connect_access", r.id), { pending: false, pendingUtr: "" });
+      // free the UTR so the person can try again with the right one
+      if (r.pendingUtr) { try { await deleteDoc(doc(db, "connect_utrs", String(r.pendingUtr))); } catch (e) {} }
+    } else {
+      const want = r.introUsed ? 10 : 1;
+      if (Number(r.pendingAmount) !== want &&
+          !confirm("The user wrote \u20B9" + r.pendingAmount + " but \u20B9" + want + " is expected. Approve anyway?")) return;
+      const now = Date.now();
+      const cur = r.activeUntil ? r.activeUntil.seconds * 1000 : 0;
+      const until = new Date(Math.max(now, cur) + 30 * 24 * 3600 * 1000);
+      await updateDoc(doc(db, "connect_access", r.id), {
+        activeUntil: until, introUsed: true, pending: false, pendingUtr: ""
+      });
+    }
+    render();
+  };
+}
+
+async function renderDues(v) {
+  const rows = await load("worker_dues");
+  const pend = rows.filter(r => r.pending);
+  const owing = rows.filter(r => !r.pending && Number(r.due) > 0);
+  const fmt = (t) => t ? new Date(t.seconds * 1000).toLocaleDateString("en-IN") : "";
+  const cfgSnap = await getDoc(doc(db, "config", "commission"));
+  const cfg = cfgSnap.exists() ? cfgSnap.data() : {};
+  const gp = cfg.percent ?? 5, gl = cfg.limit ?? 500;
+  const workers = await load("workers");
+  const sum = rows.reduce((a, r) => a + Number(r.due || 0), 0);
+  const got = rows.reduce((a, r) => a + Number(r.totalPaid || 0), 0);
+  v.innerHTML = `
+    <div class="cards">
+      <div class="card"><div class="n">&#8377;${sum}</div>Total dues pending</div>
+      <div class="card"><div class="n">&#8377;${got}</div>Commission received</div>
+    </div>
+    <h3>Commission settings (all workers)</h3>
+    <p><small>TOTAL commission percent of the work charge (the customer pays half and the worker pays half), and the dues limit after which a worker cannot accept new bookings.</small></p>
+    <div class="tools">
+      <label>Commission % <input id="cp" type="number" min="0" max="50" value="${gp}" style="width:80px"></label>
+      <label>Dues limit &#8377; <input id="cl" type="number" min="0" value="${gl}" style="width:100px"></label>
+      <button class="btn b-green" id="cs">Save</button>
+    </div>
+    <h3>Per-worker rates</h3>
+    <p><small>Leave blank to use the settings above. Example: 0% for a worker you want to support, or 10% for a featured one.</small></p>
+    <div class="tools"><input id="wq" placeholder="Search worker name"></div>
+    <div class="wrap"><table><thead><tr><th>Worker</th><th>Dues</th><th>Own %</th><th>Own limit</th><th></th></tr></thead>
+      <tbody id="wr"></tbody></table></div>
+    <h3>Payment notes (${pend.length})</h3>
+    <p><small>Check the UTR in your UPI app. Approve subtracts the amount from the worker's dues.</small></p>
+    <div class="wrap"><table><thead><tr>
+      <th>Date</th><th>Worker</th><th>Dues now</th><th>Paid note</th><th>UTR</th><th>Action</th></tr></thead>
+      <tbody id="dup">${pend.map(r => `<tr>
+        <td>${fmt(r.pendingAt)}</td><td>${esc(r.userName)}</td><td>&#8377;${esc(r.due)}</td>
+        <td>&#8377;${esc(r.pendingAmount)}</td><td>${esc(r.pendingUtr)}</td>
+        <td><button class="btn b-green" data-a="ok" data-id="${r.id}">Approve</button>
+            <button class="btn b-red" data-a="no" data-id="${r.id}">Reject</button></td></tr>`).join("")}</tbody></table></div>
+    <h3>Workers who owe (${owing.length})</h3>
+    <div class="wrap"><table><thead><tr><th>Worker</th><th>Dues</th><th>Total commission</th><th>Paid so far</th></tr></thead>
+      <tbody>${owing.map(r => `<tr><td>${esc(r.userName)}</td><td>&#8377;${esc(r.due)}</td>
+        <td>&#8377;${esc(r.totalCommission)}</td><td>&#8377;${esc(r.totalPaid || 0)}</td></tr>`).join("")}</tbody></table></div>`;
+  $("cs").onclick = async () => {
+    const p = Number($("cp").value), l = Number($("cl").value);
+    if (!(p >= 0 && p <= 50) || !(l >= 0)) { alert("Percent must be 0-50 and limit 0 or more."); return; }
+    await setDoc(doc(db, "config", "commission"), { percent: p, limit: l });
+    alert("Saved"); render();
+  };
+  const drawW = () => {
+    const q = $("wq").value.toLowerCase();
+    $("wr").innerHTML = workers.filter(w => `${w.name}`.toLowerCase().includes(q)).slice(0, 60).map(w => {
+      const d = rows.find(r => r.id === w.id) || {};
+      return `<tr><td>${esc(w.name)}</td><td>&#8377;${esc(d.due || 0)}</td>
+        <td>${d.customPercent ?? "-"}</td><td>${d.customLimit ?? "-"}</td>
+        <td><button class="btn b-blue" data-w="${w.id}">Change</button></td></tr>`;
+    }).join("");
+  };
+  drawW(); $("wq").oninput = drawW;
+  $("wr").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const w = workers.find(x => x.id === b.dataset.w); if (!w) return;
+    const d = rows.find(r => r.id === w.id);
+    const ps = prompt("Commission % for " + w.name + " (blank = default " + gp + "%)", d?.customPercent ?? "");
+    if (ps === null) return;
+    const ls = prompt("Dues limit \u20B9 for " + w.name + " (blank = default " + gl + ")", d?.customLimit ?? "");
+    if (ls === null) return;
+    const data = { userName: w.name };
+    data.customPercent = ps.trim() === "" ? null : Number(ps);
+    data.customLimit = ls.trim() === "" ? null : Number(ls);
+    if ((data.customPercent !== null && !(data.customPercent >= 0 && data.customPercent <= 50)) ||
+        (data.customLimit !== null && !(data.customLimit >= 0))) { alert("Invalid number"); return; }
+    if (!d) { data.due = 0; data.totalCommission = 0; data.totalPaid = 0; }
+    await setDoc(doc(db, "worker_dues", w.id), data, { merge: true });
+    render();
+  };
+  $("dup").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const r = rows.find(x => x.id === b.dataset.id); if (!r) return;
+    if (b.dataset.a === "no") {
+      if (!confirm("Reject this payment note?")) return;
+      await updateDoc(doc(db, "worker_dues", r.id), { pending: false, pendingUtr: "" });
+      if (r.pendingUtr) { try { await deleteDoc(doc(db, "connect_utrs", String(r.pendingUtr))); } catch (e) {} }
+    } else {
+      const amt = Number(r.pendingAmount) || 0;
+      if (!confirm("Approve \u20B9" + amt + " from " + r.userName + "? Make sure this UTR is in your UPI app.")) return;
+      await updateDoc(doc(db, "worker_dues", r.id), {
+        due: Math.max(0, Number(r.due) - amt),
+        totalPaid: Number(r.totalPaid || 0) + amt,
+        pending: false, pendingUtr: ""
+      });
+    }
+    render();
+  };
+}
+
+async function renderFeatured(v) {
+  const rows = await load("featured_requests");
+  const workers = await load("workers");
+  const cfgSnap = await getDoc(doc(db, "config", "featured"));
+  const cfg = cfgSnap.exists() ? cfgSnap.data() : {};
+  const price = cfg.price ?? 99, days = cfg.days ?? 30;
+  const pend = rows.filter(r => r.pending);
+  const now = Date.now();
+  const active = workers.filter(w => w.featuredUntil && w.featuredUntil.seconds * 1000 > now);
+  const fmt = (t) => t ? new Date(t.seconds * 1000).toLocaleDateString("en-IN") : "";
+  v.innerHTML = `
+    <h3>Featured plan</h3>
+    <div class="tools">
+      <label>Price &#8377; <input id="fp" type="number" min="1" value="${price}" style="width:90px"></label>
+      <label>Days <input id="fd" type="number" min="1" value="${days}" style="width:80px"></label>
+      <button class="btn b-green" id="fs">Save</button>
+    </div>
+    <h3>Waiting for approval (${pend.length})</h3>
+    <p><small>Check the UTR in your UPI app. Approve adds ${days} days. If the worker already is featured, days are added after the current end date.</small></p>
+    <div class="wrap"><table><thead><tr>
+      <th>Date</th><th>Worker</th><th>Expected</th><th>Paid note</th><th>UTR</th><th>Action</th></tr></thead>
+      <tbody id="fq">${pend.map(r => `<tr>
+        <td>${fmt(r.pendingAt)}</td><td>${esc(r.userName)}</td><td>&#8377;${price}</td>
+        <td>&#8377;${esc(r.pendingAmount)}</td><td>${esc(r.pendingUtr)}</td>
+        <td><button class="btn b-green" data-a="ok" data-id="${r.id}">Approve</button>
+            <button class="btn b-red" data-a="no" data-id="${r.id}">Reject</button></td></tr>`).join("")}</tbody></table></div>
+    <h3>Featured now (${active.length})</h3>
+    <div class="wrap"><table><thead><tr><th>Worker</th><th>Service</th><th>Till</th><th></th></tr></thead>
+      <tbody id="fa">${active.map(w => `<tr><td>${esc(w.name)}</td><td>${esc(w.service)}</td>
+        <td>${fmt(w.featuredUntil)}</td>
+        <td><button class="btn b-red" data-id="${w.id}">Remove</button></td></tr>`).join("")}</tbody></table></div>
+    <h3>Give Featured free</h3>
+    <div class="tools"><input id="gq" placeholder="Search worker name"></div>
+    <div class="wrap"><table><tbody id="gw"></tbody></table></div>`;
+  $("fs").onclick = async () => {
+    const p = Number($("fp").value), d = Number($("fd").value);
+    if (!(p > 0) || !(d > 0)) { alert("Enter valid price and days."); return; }
+    await setDoc(doc(db, "config", "featured"), { price: p, days: d });
+    alert("Saved"); render();
+  };
+  const extend = async (wid, d) => {
+    const w = workers.find(x => x.id === wid);
+    const cur = w && w.featuredUntil ? w.featuredUntil.seconds * 1000 : 0;
+    const until = new Date(Math.max(Date.now(), cur) + d * 24 * 3600 * 1000);
+    await updateDoc(doc(db, "workers", wid), { featuredUntil: until });
+  };
+  $("fq").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const r = rows.find(x => x.id === b.dataset.id); if (!r) return;
+    if (b.dataset.a === "no") {
+      if (!confirm("Reject this payment note?")) return;
+      await updateDoc(doc(db, "featured_requests", r.id), { pending: false, pendingUtr: "" });
+      if (r.pendingUtr) { try { await deleteDoc(doc(db, "connect_utrs", String(r.pendingUtr))); } catch (e) {} }
+    } else {
+      if (Number(r.pendingAmount) !== Number(price) &&
+          !confirm("Worker wrote \u20B9" + r.pendingAmount + " but price is \u20B9" + price + ". Approve anyway?")) return;
+      await extend(r.id, days);
+      await updateDoc(doc(db, "featured_requests", r.id), { pending: false, pendingUtr: "" });
+    }
+    render();
+  };
+  $("fa").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (!confirm("Remove Featured from this worker?")) return;
+    await updateDoc(doc(db, "workers", b.dataset.id), { featuredUntil: null });
+    render();
+  };
+  const drawG = () => {
+    const q = $("gq").value.toLowerCase();
+    if (!q) { $("gw").innerHTML = ""; return; }
+    $("gw").innerHTML = workers.filter(w => `${w.name}`.toLowerCase().includes(q)).slice(0, 20).map(w =>
+      `<tr><td>${esc(w.name)}</td><td>${esc(w.service)}</td>
+       <td><button class="btn b-blue" data-id="${w.id}">Give ${days} days</button></td></tr>`).join("");
+  };
+  $("gq").oninput = drawG;
+  $("gw").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    await extend(b.dataset.id, days);
+    render();
+  };
+}
+
+const RATE_SERVICES = [["electrician","Electrician"],["plumber","Plumber"],["carpenter","Carpenter"],
+  ["painter","Painter"],["mason","Mason"],["cook","Cook"],["cleaner","Cleaner"],["tailor","Tailor"],
+  ["driver","Driver"],["tutor","Tutor"],["labour","Labour"],["writer","Exam Writer"]];
+const RATE_DEF = {
+  electrician:{hour:150,min:350,minHours:1,day:0,dayHours:8,max:0,items:{}},
+  plumber:{hour:150,min:350,minHours:1,day:0,dayHours:8,max:0,items:{}},
+  carpenter:{hour:160,min:400,minHours:1,day:0,dayHours:8,max:0,items:{}},
+  painter:{hour:140,min:350,minHours:1,day:0,dayHours:8,max:0,items:{}},
+  mason:{hour:150,min:400,minHours:1,day:1000,dayHours:8,max:0,items:{}},
+  cook:{hour:130,min:300,minHours:2,day:0,dayHours:8,max:0,items:{}},
+  cleaner:{hour:120,min:300,minHours:2,day:0,dayHours:8,max:0,items:{}},
+  tailor:{hour:0,min:150,minHours:1,day:0,dayHours:8,max:0,items:{Alteration:150,Shirt:350,Trouser:400,Blouse:500}},
+  driver:{hour:150,min:400,minHours:2,day:1200,dayHours:8,max:0,items:{}},
+  tutor:{hour:300,min:300,minHours:1,day:0,dayHours:8,max:0,items:{}},
+  labour:{hour:110,min:450,minHours:4,day:0,dayHours:8,max:0,items:{}},
+  writer:{hour:0,min:1,minHours:1,day:0,dayHours:8,max:2000,items:{}}
+};
+async function renderRates(v) {
+  const snap = await getDoc(doc(db, "config", "rates"));
+  const saved = snap.exists() ? (snap.data().services || {}) : {};
+  const num = (f, d) => `<td><input data-f="${f}" type="number" min="0" value="${d[f]}" style="width:74px"></td>`;
+  const rows = RATE_SERVICES.map(([id, label]) => {
+    const d = Object.assign({}, RATE_DEF[id], saved[id] || {});
+    const it = Object.entries(d.items || {}).map(([k, x]) => k + ":" + x).join(", ");
+    return `<tr data-id="${id}"><td><b>${label}</b></td>${num("hour", d)}${num("min", d)}${num("minHours", d)}
+      ${num("day", d)}${num("dayHours", d)}${num("max", d)}
+      <td><input data-f="items" value="${esc(it)}" style="width:230px" placeholder="Shirt:350, Trouser:400"></td></tr>`;
+  }).join("");
+  v.innerHTML = `
+    <h3>Minimum rates (Delhi pilot)</h3>
+    <p><small>No worker or customer can go below these. <b>Per hour</b>: minimum payout per hour (0 = not hourly).
+    <b>Min booking</b>: lowest amount of a booking. <b>Min hours</b>: shortest booking. <b>Shift price / hours</b>: fixed price for a full shift (0 = none).
+    <b>Max</b>: highest allowed amount (exam writer, per day). <b>Fixed items</b>: price list like Shirt:350 (tailor).
+    Until you press Save, the app uses these same numbers built in.</small></p>
+    <div class="wrap"><table><thead><tr><th>Service</th><th>Per hour &#8377;</th><th>Min booking &#8377;</th><th>Min hours</th>
+      <th>Shift price &#8377;</th><th>Shift hours</th><th>Max &#8377;</th><th>Fixed items</th></tr></thead>
+      <tbody id="rtb">${rows}</tbody></table></div>
+    <div class="tools"><button class="btn b-green" id="rs">Save all rates</button></div>`;
+  $("rs").onclick = async () => {
+    const services = {};
+    let bad = false;
+    document.querySelectorAll("#rtb tr[data-id]").forEach(tr => {
+      const o = {};
+      tr.querySelectorAll("input").forEach(i => {
+        const f = i.dataset.f;
+        if (f === "items") {
+          const items = {};
+          i.value.split(",").forEach(p => {
+            const parts = p.split(":");
+            if (parts.length === 2 && parts[0].trim() && !isNaN(Number(parts[1]))) items[parts[0].trim()] = Number(parts[1]);
+          });
+          o.items = items;
+        } else {
+          const n = Number(i.value || 0);
+          if (!(n >= 0)) bad = true;
+          o[f] = Math.round(n);
+        }
+      });
+      services[tr.dataset.id] = o;
+    });
+    if (bad) { alert("Use numbers only."); return; }
+    await setDoc(doc(db, "config", "rates"), { services });
+    alert("Rates saved");
+  };
+}
+
+// Contracts are read-only for admin (to settle disputes).
+async function renderContracts(v) {
+  const rows = await load("contracts");
+  rows.sort((a, b) => (b.agreedAt?.seconds || 0) - (a.agreedAt?.seconds || 0));
+  v.innerHTML = `<div class="wrap"><table><thead><tr>
+    <th>Customer</th><th>Worker</th><th>Service</th><th>Price</th><th>Deadline</th><th>Details</th><th>Status</th></tr></thead>
+    <tbody>${rows.map(c => `<tr>
+      <td>${esc(c.customerName)}</td><td>${esc(c.workerName)}</td><td>${esc(c.service)}</td>
+      <td>&#8377;${esc(c.price)}</td>
+      <td>${c.deadline ? new Date((c.deadline.seconds || 0) * 1000).toLocaleDateString("en-IN") : ""}</td>
+      <td>${esc(c.details)}</td>
+      <td><span class="tag ${c.status === "agreed" ? "ok" : ""}">${esc(c.status)}</span></td></tr>`).join("")}</tbody></table></div>`;
+}
+
+async function renderReports(v) {
+  const rows = await load("reports");
+  rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  v.innerHTML = `<div class="wrap"><table><thead><tr>
+    <th>Date</th><th>Target (uid)</th><th>Reason</th><th>Message</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>${rows.map(r => `<tr>
+      <td>${r.createdAt ? new Date(r.createdAt.seconds * 1000).toLocaleDateString("en-IN") : ""}</td>
+      <td><small>${esc(r.targetId)}</small></td><td>${esc(r.reason || "")}</td><td>${esc(r.message)}</td>
+      <td><span class="tag ${r.status === "open" ? "bad" : "ok"}">${esc(r.status)}</span></td>
+      <td>
+        ${r.status === "open" ? `<button class="btn b-green" data-a="resolve" data-id="${r.id}">Resolve</button>` : ""}
+        <button class="btn b-red" data-a="block" data-id="${r.id}" data-t="${esc(r.targetId)}">Block target</button>
+      </td></tr>`).join("")}</tbody></table></div>`;
+  v.querySelector("tbody").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.a === "resolve") {
+      await updateDoc(doc(db, "reports", b.dataset.id), { status: "resolved" });
+    } else if (confirm("Block this account?")) {
+      await updateDoc(doc(db, "users", b.dataset.t), { blocked: true });
+      try { await updateDoc(doc(db, "workers", b.dataset.t), { blocked: true }); } catch (_) {}
+      await updateDoc(doc(db, "reports", b.dataset.id), { status: "resolved" });
+    }
+    render();
+  };
+}
+
+// ================= NEW: helpers =================
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 3200);
+}
+function openModal(html) { const m = $("modal"); m.innerHTML = `<div class="box">${html}</div>`; m.classList.remove("hidden"); }
+function closeModal() { $("modal").classList.add("hidden"); $("modal").innerHTML = ""; }
+$("modal").addEventListener("mousedown", (e) => { if (e.target.id === "modal") closeModal(); });
+const go = (t) => { const b = document.querySelector(`#tabs button[data-t="${t}"]`); if (b) b.click(); };
+window.go = go;
+const fmtD = (t) => t && t.seconds ? new Date(t.seconds * 1000).toLocaleDateString("en-IN", { day: "2-digit", month: "short" }) : "";
+const dInput = (t) => t && t.seconds ? new Date(t.seconds * 1000).toISOString().slice(0, 10) : "";
+const dFrom = (s, end) => s ? new Date(s + (end ? "T23:59:59" : "T00:00:00")) : null;
+
+async function fileToData(file, maxW = 900, q = 0.68) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, maxW / bmp.width);
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", q);
+}
+
+// Sends the push through the PSYREN push worker (config/push {url}). Returns a short status text.
+async function pushCall(payload) {
+  try {
+    const cfg = await getDoc(doc(db, "config", "push"));
+    const url = cfg.exists() ? (cfg.data().url || "") : "";
+    if (!url) return "saved in app (push server not set)";
+    const tok = await auth.currentUser.getIdToken();
+    const r = await fetch(url, { method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
+      body: JSON.stringify(payload) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) return "saved in app, push failed: " + (j.error || r.status);
+    return "sent as push + saved in app";
+  } catch (e) { return "saved in app, push failed: " + e.message; }
+}
+
+const PLACES = [["home_top", "Home: top, below search"], ["home_mid", "Home: above Products"],
+  ["products", "Products page"], ["worker_home", "Worker app: Jobs tab"]];
+const AUDS = [["all", "Everyone"], ["customers", "Customers only"], ["workers", "Workers only"]];
+const LINKS = [["none", "Nothing, just show it"], ["url", "Open a web link"], ["service", "Open a service"],
+  ["products", "Open Products"], ["urgent", "Open Urgent help"]];
+const label = (arr, id) => (arr.find(x => x[0] === id) || [id, id])[1];
+const opts = (arr, sel) => arr.map(([v, l]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${esc(l)}</option>`).join("");
+
+function adStatus(a) {
+  const now = Date.now();
+  if (!a.active) return ["Paused", "warn"];
+  if (a.startsAt && a.startsAt.seconds * 1000 > now) return ["Scheduled", "gold"];
+  if (a.endsAt && a.endsAt.seconds * 1000 < now) return ["Expired", "bad"];
+  return ["Live", "ok"];
+}
+
+// ================= NEW: dashboard =================
+async function renderDash(v) {
+  const names = ["users", "workers", "bookings", "reports", "connect_access", "worker_dues", "featured_requests", "products", "instant_requests", "ideas", "ads"];
+  const res = await Promise.all(names.map(n => load(n).catch(() => [])));
+  const [users, workers, bookings, reports, cx, dues, feat, products, instant, ideas, ads] = res;
+  const openRep = reports.filter(r => r.status === "open").length;
+  const done = bookings.filter(b => b.status === "completed").length;
+  const verified = workers.filter(w => w.verified).length;
+  const pendCx = cx.filter(r => r.pending).length;
+  const pendDue = dues.filter(r => r.pending).length;
+  const pendFeat = feat.filter(r => r.pending).length;
+  const openUrg = instant.filter(r => r.service === "urgent" && r.status === "open").length;
+  const live = ads.filter(a => adStatus(a)[0] === "Live").length;
+  const earned = dues.reduce((a, r) => a + Number(r.totalPaid || 0), 0);
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - i); days.push(d); }
+  const cnt = days.map(d => bookings.filter(b => b.date && b.date.seconds * 1000 >= d.getTime() && b.date.seconds * 1000 < d.getTime() + 864e5).length);
+  const mx = Math.max(1, ...cnt);
+  const S = (ico, n, l) => `<div class="card stat"><div class="ico">${ico}</div><div><div class="n">${n}</div><div class="lbl">${l}</div></div></div>`;
+  const A = (n, text, tab) => `<div class="row-a"><span class="cnt ${n ? "" : "zero"}">${n}</span><span style="flex:1">${text}</span>
+    <button class="btn b-forest" onclick="go('${tab}')">Open</button></div>`;
+  v.innerHTML = `
+    <div class="cards">
+      ${S("👥", users.length, "Total users")}${S("🛠️", workers.length, "Workers")}
+      ${S("✅", verified, "NEEV verified")}${S("📅", bookings.length, "Bookings")}
+      ${S("🎉", done, "Completed jobs")}${S("💰", "₹" + earned, "Commission received")}
+      ${S("🛒", products.length, "Products listed")}${S("💡", ideas.length, "Ideas")}
+      ${S("📣", live, "Ads live now")}
+    </div>
+    <div class="two">
+      <div class="panel"><h3>Bookings, last 7 days</h3>
+        <div class="bars">${cnt.map((c, i) => `<div><b>${c}</b><span style="height:${Math.round(c / mx * 100)}%"></span><em>${days[i].toLocaleDateString("en-IN", { weekday: "short" })}</em></div>`).join("")}</div>
+      </div>
+      <div class="panel"><h3>Needs your attention</h3>
+        ${A(openRep, "Open reports", "reports")}
+        ${A(openUrg, "Urgent help requests waiting", "urgent")}
+        ${A(pendCx, "Connect payment notes", "connect")}
+        ${A(pendDue, "Commission payment notes", "dues")}
+        ${A(pendFeat, "Featured payment notes", "featured")}
+      </div>
+    </div>
+    <div class="panel"><h3>Quick actions</h3>
+      <div class="qa">
+        <button class="btn b-gold" style="padding:12px" onclick="go('ads')">📣 New ad</button>
+        <button class="btn b-gold" style="padding:12px" onclick="go('offers')">🏷️ New offer</button>
+        <button class="btn b-gold" style="padding:12px" onclick="go('notify')">🔔 Send notification</button>
+        <button class="btn b-gold" style="padding:12px" onclick="go('rates')">📐 Change rates</button>
+      </div>
+    </div>`;
+}
+
+// ================= NEW: ads =================
+async function renderAds(v) {
+  const rows = await load("ads");
+  rows.sort((a, b) => (b.priority || 0) - (a.priority || 0) || (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  v.innerHTML = `
+    <div class="pagehead"><p>Choose <b>which ad</b> runs, <b>where</b> in the app, for <b>whom</b> and <b>till when</b>. Changes show in the app within a few minutes.</p>
+      <button class="btn b-forest" style="padding:11px 18px" id="newAd">+ New ad</button></div>
+    ${rows.length ? "" : '<div class="panel">No ads yet. Press “New ad”.</div>'}
+    <div class="grid">${rows.map(a => {
+      const [st, cls] = adStatus(a);
+      const pic = a.image ? `<div class="pic" style="background-image:url('${esc(a.image)}')"></div>`
+        : `<div class="pic">${esc(a.title)}</div>`;
+      return `<div class="ad">${pic}<div class="in">
+        <b>${esc(a.title)}</b><small>${esc(a.text || "")}</small>
+        <div><span class="tag ${cls}">${st}</span> <span class="tag">${esc(label(PLACES, a.placement))}</span>
+        <span class="tag">${esc(label(AUDS, a.audience))}</span></div>
+        <small>${fmtD(a.startsAt) || "now"} → ${fmtD(a.endsAt) || "no end"} · priority ${a.priority || 0}</small>
+        <div class="acts">
+          <button class="btn ${a.active ? "b-grey" : "b-green"}" data-a="toggle" data-id="${a.id}">${a.active ? "Pause" : "Resume"}</button>
+          <button class="btn b-blue" data-a="edit" data-id="${a.id}">Edit</button>
+          <button class="btn b-red" data-a="del" data-id="${a.id}">Delete</button></div>
+      </div></div>`; }).join("")}</div>`;
+  $("newAd").onclick = () => adForm(null);
+  v.querySelector(".grid").onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const a = rows.find(x => x.id === b.dataset.id); if (!a) return;
+    if (b.dataset.a === "toggle") { await updateDoc(doc(db, "ads", a.id), { active: !a.active }); toast(a.active ? "Ad paused" : "Ad is live"); render(); }
+    else if (b.dataset.a === "edit") adForm(a);
+    else if (confirm("Delete this ad?")) { await deleteDoc(doc(db, "ads", a.id)); toast("Deleted"); render(); }
+  };
+}
+
+function adForm(a) {
+  a = a || {};
+  let img = a.image || "";
+  openModal(`<h3>${a.id ? "Edit ad" : "New ad"}</h3>
+    <div class="fgrid">
+      <div class="full"><label>Title (big text)</label><input id="f_title" maxlength="60" value="${esc(a.title || "")}"></div>
+      <div class="full"><label>Small text (optional)</label><input id="f_text" maxlength="120" value="${esc(a.text || "")}"></div>
+      <div class="full"><label>Picture (optional, wide picture looks best)</label>
+        <input id="f_file" type="file" accept="image/*">
+        <input id="f_url" placeholder="or paste a picture link" value="${a.image && a.image.startsWith("http") ? esc(a.image) : ""}">
+        <div id="f_prev" style="margin-bottom:10px"></div></div>
+      <div><label>Where in the app</label><select id="f_place">${opts(PLACES, a.placement || "home_top")}</select></div>
+      <div><label>Who sees it</label><select id="f_aud">${opts(AUDS, a.audience || "all")}</select></div>
+      <div><label>When tapped</label><select id="f_link">${opts(LINKS, a.linkType || "none")}</select></div>
+      <div id="f_lv_box"><label id="f_lv_l">Link / service</label><span id="f_lv_w"></span></div>
+      <div><label>Start date (optional)</label><input id="f_s" type="date" value="${dInput(a.startsAt)}"></div>
+      <div><label>End date (optional)</label><input id="f_e" type="date" value="${dInput(a.endsAt)}"></div>
+      <div><label>Priority (bigger shows first)</label><input id="f_p" type="number" value="${a.priority || 0}"></div>
+      <div style="display:flex;align-items:center"><label style="display:flex;align-items:center"><input id="f_act" type="checkbox" ${a.active === false ? "" : "checked"}>Active</label></div>
+    </div>
+    <div class="tools" style="margin-top:8px"><button class="btn b-green" style="padding:11px 20px" id="f_save">Save</button>
+      <button class="btn b-grey" style="padding:11px 20px" id="f_cancel">Cancel</button></div>`);
+  const prev = () => { $("f_prev").innerHTML = img ? `<img src="${esc(img)}" style="max-width:100%;max-height:160px;border-radius:12px">` : ""; };
+  prev();
+  const lv = () => {
+    const t = $("f_link").value;
+    if (t === "url") { $("f_lv_w").innerHTML = `<input id="f_lv" placeholder="https://..." value="${esc(a.linkType === "url" ? a.linkValue || "" : "")}">`; $("f_lv_box").style.visibility = "visible"; }
+    else if (t === "service") { $("f_lv_w").innerHTML = `<select id="f_lv">${opts(RATE_SERVICES, a.linkValue)}</select>`; $("f_lv_box").style.visibility = "visible"; }
+    else { $("f_lv_w").innerHTML = ""; $("f_lv_box").style.visibility = "hidden"; }
+  };
+  lv(); $("f_link").onchange = lv;
+  $("f_file").onchange = async () => {
+    const f = $("f_file").files[0]; if (!f) return;
+    try { img = await fileToData(f); $("f_url").value = ""; prev(); } catch (e) { toast("Could not read this picture"); }
+  };
+  $("f_url").oninput = () => { if ($("f_url").value.trim()) { img = $("f_url").value.trim(); prev(); } };
+  $("f_cancel").onclick = closeModal;
+  $("f_save").onclick = async () => {
+    const title = $("f_title").value.trim();
+    if (!title && !img) { alert("Add a title or a picture."); return; }
+    if (img.length > 700000) { alert("Picture is too big. Use a smaller one."); return; }
+    const s = dFrom($("f_s").value, false), e = dFrom($("f_e").value, true);
+    if (s && e && e < s) { alert("End date is before start date."); return; }
+    const t = $("f_link").value, val = $("f_lv") ? $("f_lv").value.trim() : "";
+    if (t === "url" && !/^https?:\/\//.test(val)) { alert("Link must start with http:// or https://"); return; }
+    const data = { title, text: $("f_text").value.trim(), image: img, placement: $("f_place").value, audience: $("f_aud").value,
+      linkType: t, linkValue: val, startsAt: s, endsAt: e, priority: Number($("f_p").value) || 0, active: $("f_act").checked };
+    if (a.id) await updateDoc(doc(db, "ads", a.id), data);
+    else await addDoc(collection(db, "ads"), { ...data, createdAt: serverTimestamp() });
+    closeModal(); toast("Ad saved"); render();
+  };
+}
+
+// ================= NEW: offers =================
+async function renderOffers(v) {
+  const rows = await load("offers");
+  rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  const svcName = (id) => id === "all" ? "All services" : (RATE_SERVICES.find(x => x[0] === id) || [id, id])[1];
+  v.innerHTML = `
+    <div class="pagehead"><p>Sales and offers show as a strip on Home and a <b>badge on the service</b>. Workers still agree the final price with the customer.</p>
+      <button class="btn b-forest" style="padding:11px 18px" id="newOffer">+ New offer</button></div>
+    ${rows.length ? `<div class="wrap"><table><thead><tr><th>Offer</th><th>Service</th><th>Badge</th><th>Dates</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="otb">${rows.map(o => { const [st, cls] = adStatus(o); return `<tr>
+      <td><b>${esc(o.title)}</b><br><small>${esc(o.description || "")}</small></td><td>${esc(svcName(o.service))}</td>
+      <td><span class="tag gold">${esc(o.badge || "")}</span></td><td>${fmtD(o.startsAt) || "now"} → ${fmtD(o.endsAt) || "no end"}</td>
+      <td><span class="tag ${cls}">${st}</span></td>
+      <td><button class="btn ${o.active ? "b-grey" : "b-green"}" data-a="toggle" data-id="${o.id}">${o.active ? "Pause" : "Resume"}</button>
+        <button class="btn b-blue" data-a="edit" data-id="${o.id}">Edit</button>
+        <button class="btn b-red" data-a="del" data-id="${o.id}">Delete</button></td></tr>`; }).join("")}</tbody></table></div>`
+      : '<div class="panel">No offers yet.</div>'}`;
+  $("newOffer").onclick = () => offerForm(null);
+  const tb = $("otb");
+  if (tb) tb.onclick = async (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    const o = rows.find(x => x.id === b.dataset.id); if (!o) return;
+    if (b.dataset.a === "toggle") { await updateDoc(doc(db, "offers", o.id), { active: !o.active }); render(); }
+    else if (b.dataset.a === "edit") offerForm(o);
+    else if (confirm("Delete this offer?")) { await deleteDoc(doc(db, "offers", o.id)); render(); }
+  };
+}
+
+function offerForm(o) {
+  o = o || {};
+  openModal(`<h3>${o.id ? "Edit offer" : "New offer"}</h3>
+    <div class="fgrid">
+      <div class="full"><label>Title</label><input id="o_title" maxlength="60" placeholder="Diwali cleaning sale" value="${esc(o.title || "")}"></div>
+      <div class="full"><label>Details</label><input id="o_desc" maxlength="120" placeholder="Flat 20% off on deep cleaning" value="${esc(o.description || "")}"></div>
+      <div><label>Service</label><select id="o_svc"><option value="all">All services</option>${RATE_SERVICES.map(([i, l]) => `<option value="${i}" ${o.service === i ? "selected" : ""}>${l}</option>`).join("")}</select></div>
+      <div><label>Badge text (short)</label><input id="o_badge" maxlength="14" placeholder="20% OFF" value="${esc(o.badge || "")}"></div>
+      <div><label>Start date (optional)</label><input id="o_s" type="date" value="${dInput(o.startsAt)}"></div>
+      <div><label>End date (optional)</label><input id="o_e" type="date" value="${dInput(o.endsAt)}"></div>
+      <div style="display:flex;align-items:center"><label style="display:flex;align-items:center"><input id="o_act" type="checkbox" ${o.active === false ? "" : "checked"}>Active</label></div>
+    </div>
+    <div class="tools" style="margin-top:8px"><button class="btn b-green" style="padding:11px 20px" id="o_save">Save</button>
+      <button class="btn b-grey" style="padding:11px 20px" id="o_cancel">Cancel</button></div>`);
+  $("o_cancel").onclick = closeModal;
+  $("o_save").onclick = async () => {
+    const title = $("o_title").value.trim(), badge = $("o_badge").value.trim();
+    if (!title || !badge) { alert("Title and badge text are needed."); return; }
+    const s = dFrom($("o_s").value, false), e = dFrom($("o_e").value, true);
+    if (s && e && e < s) { alert("End date is before start date."); return; }
+    const data = { title, description: $("o_desc").value.trim(), service: $("o_svc").value, badge, startsAt: s, endsAt: e, active: $("o_act").checked };
+    if (o.id) await updateDoc(doc(db, "offers", o.id), data);
+    else await addDoc(collection(db, "offers"), { ...data, createdAt: serverTimestamp() });
+    closeModal(); toast("Offer saved"); render();
+  };
+}
+
+// ================= NEW: send notification =================
+async function renderNotify(v) {
+  const [users, hist] = await Promise.all([load("users"), load("broadcasts")]);
+  hist.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  v.innerHTML = `
+    <div class="two">
+      <div class="panel"><h3>New notification</h3>
+        <label>Send to</label>
+        <select id="n_aud">
+          <option value="all">All users</option><option value="customers">All customers</option>
+          <option value="workers">All workers</option><option value="service">Workers of one service</option>
+          <option value="user">One person</option>
+        </select>
+        <div id="n_extra"></div>
+        <label>Title</label><input id="n_title" maxlength="60" placeholder="Diwali offer 🎉">
+        <label>Message</label><textarea id="n_body" maxlength="200" placeholder="Short and clear message"></textarea>
+        <label>Show in app for (days)</label><input id="n_days" type="number" min="1" max="60" value="7">
+        <button class="btn b-green" style="padding:12px 22px" id="n_send">Send now</button>
+        <p><small>It goes to the phone as a push and also appears in the bell inside the app. “One person” goes only to that person.</small></p>
+      </div>
+      <div class="panel"><h3>Preview</h3>
+        <div class="preview"><div class="pv"><div class="bell">🔔</div><div><b id="pv_t">Title</b><br><span id="pv_b" style="color:var(--mut)">Message</span></div></div></div>
+        <h3>Last sent</h3>
+        ${hist.length ? hist.slice(0, 12).map(h => `<div class="row-a"><div style="flex:1"><b>${esc(h.title)}</b><br><small>${fmtD(h.createdAt)} · ${esc(h.audience)}${h.service ? " · " + esc(h.service) : ""}</small></div>
+          <button class="btn b-red" data-id="${h.id}">Delete</button></div>`).join("") : "<small>Nothing sent yet.</small>"}
+      </div>
+    </div>`;
+  const draw = () => {
+    const a = $("n_aud").value;
+    if (a === "service") $("n_extra").innerHTML = `<label>Service</label><select id="n_svc">${RATE_SERVICES.map(([i, l]) => `<option value="${i}">${l}</option>`).join("")}</select>`;
+    else if (a === "user") $("n_extra").innerHTML = `<label>Find person (name or phone)</label><input id="n_q" placeholder="type to search"><select id="n_user" size="5"></select>`;
+    else $("n_extra").innerHTML = "";
+    if (a === "user") {
+      const fill = () => { const q = $("n_q").value.toLowerCase();
+        $("n_user").innerHTML = users.filter(u => `${u.name} ${u.phone}`.toLowerCase().includes(q)).slice(0, 40)
+          .map(u => `<option value="${u.id}">${esc(u.name)} · ${esc(u.role)} · ${esc(u.phone || "")}</option>`).join(""); };
+      fill(); $("n_q").oninput = fill;
+    }
+  };
+  draw(); $("n_aud").onchange = draw;
+  const pv = () => { $("pv_t").textContent = $("n_title").value || "Title"; $("pv_b").textContent = $("n_body").value || "Message"; };
+  $("n_title").oninput = pv; $("n_body").oninput = pv;
+  $("n_send").onclick = async () => {
+    const title = $("n_title").value.trim(), body = $("n_body").value.trim(), a = $("n_aud").value;
+    if (!title || !body) { alert("Write a title and a message."); return; }
+    if (!confirm("Send this notification now?")) return;
+    const btn = $("n_send"); btn.disabled = true;
+    try {
+      let res;
+      if (a === "user") {
+        const uid = $("n_user").value; if (!uid) { alert("Pick a person."); btn.disabled = false; return; }
+        const ref = await addDoc(collection(db, "inbox", uid, "items"), { title, body, createdAt: serverTimestamp() });
+        res = await pushCall({ type: "inbox", id: ref.id, uid });
+      } else {
+        const days = Math.max(1, Math.min(60, Number($("n_days").value) || 7));
+        const data = { title, body, audience: a === "service" ? "workers" : a, service: a === "service" ? $("n_svc").value : "",
+          createdAt: serverTimestamp(), expiresAt: new Date(Date.now() + days * 864e5) };
+        const ref = await addDoc(collection(db, "broadcasts"), data);
+        res = await pushCall({ type: "broadcast", id: ref.id });
+      }
+      toast("Done: " + res);
+    } catch (e) { alert("Failed: " + e.message); }
+    render();
+  };
+  v.querySelectorAll(".row-a .btn").forEach(b => b.onclick = async () => {
+    if (!confirm("Delete from the app?")) return;
+    await deleteDoc(doc(db, "broadcasts", b.dataset.id)); render();
+  });
+}
+
+// ================= NEW: urgent help =================
+async function renderUrgent(v) {
+  const rows = (await load("instant_requests")).filter(r => r.service === "urgent");
+  rows.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  v.innerHTML = rows.length ? `<div class="wrap"><table><thead><tr><th>Date</th><th>Customer</th><th>What happened</th><th>Taken by</th><th>Status</th></tr></thead>
+    <tbody>${rows.slice(0, 100).map(r => `<tr><td>${fmtD(r.createdAt)}</td><td>${esc(r.customerName)}</td>
+      <td>${esc(r.description)}</td><td>${esc(r.workerName || "-")}</td>
+      <td><span class="tag ${r.status === "open" ? "bad" : "ok"}">${esc(r.status)}</span></td></tr>`).join("")}</tbody></table></div>`
+    : '<div class="panel">No urgent help requests yet.</div>';
+}
+</script>
+</body>
+</html>
